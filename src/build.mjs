@@ -153,10 +153,11 @@ ${data ? `<script type="application/ld+json">${JSON.stringify(data).replace(/</g
 <header class="top">
 <a class="brand" href="${c.page()}">${studioLogo ? c.pic(studioLogo, studio.name, '200px', '') : 'HAICHO'}</a>
 <nav id="nav" aria-label="${c.T('menu')}"><ul>
+${item('about')}
 <li><details class="drop"><summary>${c.T('games')}</summary><ul>
 ${games.map((g) => `<li><a href="${path === '' ? '' : c.page()}#${g.slug}">${esc(c.t(g.title))}</a></li>`).join('\n')}
 </ul></details></li>
-${item('about')}${item('contact')}
+${item('contact')}
 </ul></nav>
 <details class="drop lang"><summary><span class="vh">${c.T('language')}: </span><span lang="${lang}">${LANG_NAMES[lang]}</span></summary><ul>
 ${LANGS.map((l) => `<li><a href="${langHref(l)}" lang="${l}" hreflang="${l}"${l === lang ? ' aria-current="true"' : ''}>${LANG_NAMES[l]}</a></li>`).join('\n')}
@@ -207,16 +208,16 @@ await render('', {
 <div class="slide-text"><p class="sub">${c.T(g.status)}</p><h2${g.logo ? ' class="has-logo"' : ''}>${g.logo ? c.pic(g.logo, c.t(g.title), '40rem', 'draggable="false"') : split(c.t(g.title))}</h2>${say(c, g)}<p><a class="btn framed" href="#${g.slug}" draggable="false">${c.T('seeGame')}</a></p></div></li>`).join('\n')}</ul>
 <div class="pager" data-prev="${c.T('prev')}" data-next="${c.T('next')}" data-pause="${c.T('pause')}" data-play="${c.T('play')}"><ul>${games.map((g) => `<li><a href="#splash-${g.slug}">${esc(c.t(g.title))}</a></li>`).join('')}</ul></div>
 </section>
+<section class="band red" id="about"><div class="bits"></div>
+<div class="text"><h2>${c.T(studio.about.title)}</h2><p class="sub">${esc(c.t(studio.tagline).replace(/\.$/, ''))}</p>${paras(c.t(studio.about.body))}<p><a class="btn" href="#contact">${c.T('contact')}</a></p></div>
+${team.img || team.vid ? plate(c, team, '', '', '(min-width: 62rem) 45vw, 100vw') : `<div class="plate stage" aria-hidden="true"><canvas></canvas><p><span>HAICHO</span> <span>Studio</span></p></div>`}
+</section>
 <section class="pale list" id="games">
 <h2>${c.T('ourGames')}</h2>
 <ul class="cards">${games.map((g) => `<li><a href="#${g.slug}">${cover(c, g, '(min-width: 62rem) 30vw, 90vw', 'span')}<span class="state">${c.T(g.status)}</span><strong>${esc(c.t(g.title))}</strong>${c.t(g.short) ? `<span>${c.T(g.short)}</span>` : ''}</a></li>`).join('\n')}</ul>
 </section>
 <section class="band dark full" id="${now.slug}">${cover(c, now, '100vw')}
 <div class="text"><h2>${split(c.t(now.title))}</h2><p class="sub">${c.T(now.status)}</p>${say(c, now)}${steam ? `<p><a class="btn" href="${esc(steam.url)}" rel="noopener noreferrer">${c.T('wishlist')}</a></p>` : next.length ? `<p><a class="btn" href="#${next[0].slug}">${c.T('nextGames')}</a></p>` : ''}</div>
-</section>
-<section class="band pale" id="about"><div class="bits"></div>
-<div class="text"><h2>${c.T(studio.about.title)}</h2><p class="sub">${esc(c.t(studio.tagline).replace(/\.$/, ''))}</p>${paras(c.t(studio.about.body))}<p><a class="btn" href="#contact">${c.T('contact')}</a></p></div>
-${team.img || team.vid ? plate(c, team, '', '', '(min-width: 62rem) 45vw, 100vw') : `<div class="plate stage" aria-hidden="true"><canvas></canvas><p><span>HAICHO</span> <span>Studio</span></p></div>`}
 </section>
 ${next.map((g, i) => `<section class="band ${i % 2 ? 'pale blocky' : 'red flip'}" id="${g.slug}">${i % 2 ? `<p class="ghost" aria-hidden="true">${own(c.t(g.title))}</p>` : ''}<div class="bits"></div>
 <div class="text"><h2>${split(c.t(g.title))}</h2><p class="sub">${c.T(g.status)}</p>${say(c, g)}</div>
