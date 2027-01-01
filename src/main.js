@@ -51,12 +51,20 @@ if (!calm) {
   for (const plate of document.querySelectorAll('.plate:not(.stage)')) {
     const cells = document.createElement('div');
     cells.className = 'cells';
-    const COLS = 12, ROWS = 8;
-    for (let n = 0; n < COLS * ROWS; n++) {
-      const i = document.createElement('i');
-      i.style.transitionDelay = `${Math.round((n % COLS) * 35 + Math.random() * 420)}ms`;
-      cells.append(i);
-    }
+    // Ô luôn vuông: chia bề rộng thành số ô chẵn rồi lấy đúng cạnh đó cho chiều cao
+    let cols = 0, side = 1;
+    const lay = () => {
+      const w = plate.clientWidth + 4, h = plate.clientHeight + 4;
+      cols = Math.max(6, Math.round(w / Math.min(64, Math.max(30, w / 14)))); side = w / cols;
+      cells.style.gridTemplateColumns = `repeat(${cols}, ${side}px)`; cells.style.gridAutoRows = `${side}px`;
+      cells.replaceChildren(...Array.from({ length: cols * Math.ceil(h / side) }, (_, n) => {
+        const i = document.createElement('i');
+        if (!cells.classList.contains('live')) i.style.transitionDelay = `${Math.round((n % cols) / cols * 420 + Math.random() * 420)}ms`;
+        return i;
+      }));
+    };
+    new ResizeObserver(lay).observe(plate);
+    lay();
     plate.append(cells);
     show.observe(cells);
     cells.addEventListener('transitionend', () => setTimeout(() => {
@@ -68,7 +76,7 @@ if (!calm) {
     plate.addEventListener('pointermove', (e) => {
       if (!cells.classList.contains('live')) return;
       const r = cells.getBoundingClientRect();
-      const c = cells.children[Math.floor((e.clientY - r.top) / r.height * ROWS) * COLS + Math.floor((e.clientX - r.left) / r.width * COLS)];
+      const c = cells.children[Math.floor((e.clientY - r.top) / side) * cols + Math.floor((e.clientX - r.left) / side)];
       if (!c || c === last) return;
       last = c;
       c.classList.add('on');

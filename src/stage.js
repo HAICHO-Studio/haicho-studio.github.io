@@ -67,7 +67,7 @@
   out vec4 o;
   void main() {
     vec3 col = vec3(.017, .029, .046) * (.65 + .8 * vRnd);
-    if (vKind > 1.5) col = vec3(.8, .81, .79); else if (vKind > .5) col = vec3(.93, .5, .014);
+    if (vKind > 1.5) col = vec3(.8, .81, .79); else if (vKind > .5) col = vec3(.78, .018, .023);
     const vec3 L = vec3(-.606, .723, -.332);
     float top = step(.5, vN.y), floorTop = top * step(vKind, .5);
     float lit = mix(1., 1. - texture(uShade, vPos.xz / vec2(uSize) + .5).r, floorTop * min(uRise, 1.));

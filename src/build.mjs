@@ -218,7 +218,7 @@ await render('', {
 <div class="text"><h2>${c.T(studio.about.title)}</h2><p class="sub">${esc(c.t(studio.tagline).replace(/\.$/, ''))}</p>${paras(c.t(studio.about.body))}<p><a class="btn" href="#contact">${c.T('contact')}</a></p></div>
 ${team.img || team.vid ? plate(c, team, '', '', '(min-width: 62rem) 45vw, 100vw') : `<div class="plate stage" aria-hidden="true"><canvas></canvas><p><span>HAICHO</span> <span>Studio</span></p></div>`}
 </section>
-${next.map((g, i) => `<section class="band ${i % 2 ? 'pale blocky' : 'gold flip'}" id="${g.slug}">${i % 2 ? `<p class="ghost" aria-hidden="true">${own(c.t(g.title))}</p>` : ''}<div class="bits"></div>
+${next.map((g, i) => `<section class="band ${i % 2 ? 'pale blocky' : 'red flip'}" id="${g.slug}">${i % 2 ? `<p class="ghost" aria-hidden="true">${own(c.t(g.title))}</p>` : ''}<div class="bits"></div>
 <div class="text"><h2>${split(c.t(g.title))}</h2><p class="sub">${c.T(g.status)}</p>${say(c, g)}</div>
 ${cover(c, g, '(min-width: 62rem) 45vw, 100vw')}
 </section>`).join('\n')}`
