@@ -82,7 +82,7 @@ const hero = await slot('media/studio', 'hero');
 const studioLogo = (await slot('media/studio', 'logo')).img;
 
 // ---------- Tài nguyên giao diện ----------
-for (const f of ['style.css', 'main.js']) {
+for (const f of ['style.css', 'main.js', 'hero.js']) {
   const b = await readFile(join('src', f));
   ui[f] = `assets/${parse(f).name}-${hash(b)}${extname(f)}`;
   await writeFile(join(OUT, ui[f]), b);
@@ -91,7 +91,7 @@ await mkdir(join(OUT, 'assets/fonts'), { recursive: true });
 for (const f of await readdir('src/fonts')) await copyFile(join('src/fonts', f), join(OUT, 'assets/fonts', f));
 for (const f of await readdir('src/brand')) await copyFile(join('src/brand', f), join(OUT, 'assets', f));
 await sharp('src/brand/icon.svg', { density: 300 }).resize(180).png().toFile(join(OUT, 'assets/icon-180.png'));
-const ogFrom = hero.img?.file || 'src/brand/og.svg';
+const ogFrom = hero.img?.file || 'src/brand/og.jpg';
 await sharp(ogFrom).rotate().resize(1200, 630, { fit: 'cover' }).jpeg({ quality: 84 }).toFile(join(OUT, 'assets/og.jpg'));
 
 // ---------- Khung trang ----------
@@ -139,12 +139,12 @@ ${LANGS.map((l) => `<link rel="alternate" hreflang="${l}" href="${url(l)}">`).jo
 <meta property="og:image" content="${siteUrl.href}assets/og.jpg">
 <meta property="og:locale" content="${lang === 'vi' ? 'vi_VN' : 'en_GB'}">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#0b0d0e">
 <link rel="icon" href="${c.asset('assets/icon.svg')}" type="image/svg+xml">
 <link rel="apple-touch-icon" href="${c.asset('assets/icon-180.png')}">
 <link rel="preload" href="${c.asset('assets/fonts/archivo-latin-standard-normal.woff2')}" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="${c.asset(ui['style.css'])}">
-<script src="${c.asset(ui['main.js'])}" defer></script>
+<script src="${c.asset(ui['main.js'])}" defer></script>${cls === 'home' && !hero.img && !hero.vid ? `\n<script src="${c.asset(ui['hero.js'])}" defer></script>` : ''}
 ${data ? `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>` : ''}
 </head>
 <body class="${cls || 'no-hero'}">
@@ -180,23 +180,36 @@ ${body(c)}
 // Ô xám giữ chỗ khi chưa có ảnh: đúng khung của ảnh thật, thả tệp vào media/ là tự thay
 const ph = (file, size) => `<div class="ph">${studio.showSlotNames ? `<span>${esc(file)}<br>${esc(size)}</span>` : ''}</div>`;
 const moving = (c, { img, vid }, cls) => `<video class="${cls}" muted loop playsinline autoplay preload="metadata"${img ? ` poster="${c.asset(img.src)}"` : ''}><source src="${c.asset(vid.src)}" type="${vid.type}"></video>`;
+// Khung ảnh bìa: cạnh cắt bậc thang, lớp ô vuông phía trên do main.js thêm vào
+const plate = (c, g, sizes) => `<div class="plate">${g.cover.vid ? moving(c, g.cover, 'cover') : g.cover.img ? c.pic(g.cover.img, '', sizes, 'class="cover" loading="lazy"') : ph(`${g.slug}/cover.jpg`, '1920 × 1440')}</div>`;
+// "UptoHell: Culi" tách thành hai dòng, dòng sau là tên riêng của phần
 const split = (title) => esc(title).replace(/: (.+)$/, ': <span>$1</span>');
+const own = (title) => esc(title.split(': ').at(-1));
+const wish = (c) => (steam ? `<p><a class="btn" href="${esc(steam.url)}" rel="noopener noreferrer">${c.T('wishlist')}</a></p>` : '');
+const [now, ...next] = games;
 
 await render('', {
   desc: (c) => c.t(studio.tagline), cls: 'home',
   ld: () => ({ '@context': 'https://schema.org', '@type': 'Organization', name: studio.name, url: siteUrl.href, foundingDate: studio.founded, logo: siteUrl.href + 'assets/icon-180.png', sameAs: links.map((l) => l.url) }),
   body: (c) => `
-<section class="hero">${hero.vid ? `${moving(c, hero, 'hero-media')}<button class="vid-toggle" type="button" data-pause="${c.T('pauseVideo')}" data-play="${c.T('playVideo')}">${c.T('pauseVideo')}</button>` : hero.img ? c.pic(hero.img, '', '100vw', 'class="hero-media" fetchpriority="high"') : '<div class="floor"></div>'}
-<h1><span class="painted"><span>HAICHO</span><span class="vh"> </span><span class="p2">Studio</span></span></h1>
+<section class="hero">${hero.vid ? `${moving(c, hero, 'hero-media')}<button class="vid-toggle" type="button" data-pause="${c.T('pauseVideo')}" data-play="${c.T('playVideo')}">${c.T('pauseVideo')}</button>` : hero.img ? c.pic(hero.img, '', '100vw', 'class="hero-media" fetchpriority="high"') : '<canvas class="hero-media" aria-hidden="true"></canvas>'}
+<h1><span>HAICHO</span> <span>Studio</span></h1>
 <div class="hero-text"><p>${c.T(studio.tagline)}</p><p><a class="btn" href="#games">${c.T('seeGames')}</a></p></div>
 </section>
-<section class="parts" id="games"><h2 class="vh">${c.T('games')}</h2>
-${games.map((g, i) => `<article class="part${i ? '' : ' part-main'}">${g.cover.vid ? moving(c, g.cover, 'cover') : g.cover.img ? c.pic(g.cover.img, '', '(min-width: 900px) 70vw, 100vw', 'class="cover" loading="lazy"') : ph(`${g.slug}/cover.jpg`, '1920 × 1920')}
-<div><p class="state">${c.T(g.status)}</p><h3>${split(c.t(g.title))}</h3>${c.t(g.short) ? `<p class="short">${c.T(g.short)}</p>` : ''}${steam && !i ? `<a class="btn" href="${esc(steam.url)}" rel="noopener noreferrer">${c.T('wishlist')}</a>` : ''}</div></article>`).join('\n')}
+<section class="band pale now" id="games"><p class="ghost" aria-hidden="true">${own(c.t(now.title))}</p><div class="bits"></div>
+<div class="now-text"><p class="tag">${c.T(now.status)}</p><h2>${split(c.t(now.title))}</h2>${c.t(now.short) ? `<p class="say">${c.T(now.short)}</p>` : ''}${wish(c)}</div>
+${plate(c, now, '(min-width: 62rem) 58vw, 100vw')}
 </section>
-<section class="wrap about" id="about"><h2>${c.T(studio.about.title)}</h2><div>${paras(c.t(studio.about.body))}</div></section>
-<section class="contact" id="contact"><div class="wrap"><h2>${c.T('contact')}</h2><div>${studio.email ? `<p class="mail"><a href="mailto:${esc(studio.email)}">${esc(studio.email)}</a></p>` : `<p>${c.T('contactNoEmail')}</p>`}
-<ul>${links.map((l) => `<li>${ext(l)}</li>`).join('')}</ul></div></div></section>`
+${next.length ? `<section class="band dark next"><div class="bits"></div><div class="wrap"><h2>${c.T('upcoming')}</h2>
+<div class="cards">${next.map((g) => `<article class="card">${plate(c, g, '(min-width: 48rem) 48vw, 100vw')}<div class="strip"><h3>${esc(c.t(g.title))}</h3><p>${c.T(g.status)}</p></div>${c.t(g.short) ? `<p class="say">${c.T(g.short)}</p>` : ''}</article>`).join('\n')}</div></div>
+</section>` : ''}
+<section class="band gold about" id="about"><p class="ghost" aria-hidden="true">HAICHO</p><div class="bits"></div>
+<div class="wrap"><h2>${c.T(studio.about.title)}</h2><div class="about-text">${paras(c.t(studio.about.body))}</div></div>
+</section>
+<section class="band dark contact" id="contact"><div class="bits"></div>
+<div class="wrap"><h2>${c.T('contact')}</h2><div>${studio.email ? '' : `<p class="say">${c.T('contactNoEmail')}</p>`}
+<ul class="reach">${studio.email ? `<li class="mail"><a href="mailto:${esc(studio.email)}">${esc(studio.email)}</a></li>` : ''}${links.map((l) => `<li>${ext(l)}</li>`).join('')}</ul></div></div>
+</section>`
 });
 
 await render('privacy/', {

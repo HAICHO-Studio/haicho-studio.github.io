@@ -4,6 +4,7 @@ export const ui = {
   menu: { vi: 'Menu', en: 'Menu' },
   games: { vi: 'Game', en: 'Games' },
   seeGames: { vi: 'Xem game', en: 'See our games' },
+  upcoming: { vi: 'Sắp tới', en: 'Coming next' },
   about: { vi: 'Giới thiệu', en: 'About' },
   contact: { vi: 'Liên hệ', en: 'Contact' },
   contactNoEmail: { vi: 'Theo dõi và liên hệ với studio qua các kênh này.', en: 'Follow and reach the studio here.' },
