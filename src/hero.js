@@ -35,11 +35,11 @@
 
   const VS = `#version 300 es
   precision highp float; precision highp int;
-  uniform highp sampler2D uMask; uniform ivec2 uSize; uniform mat4 uCam; in float aCell; uniform vec3 uPtr, uEye; uniform float uTime, uRise, uTall;
+  uniform highp sampler2D uMask; uniform ivec2 uSize; uniform mat4 uCam; in vec2 aCell; uniform vec3 uPtr, uEye; uniform float uTime, uRise, uTall;
   out vec3 vPos; out vec2 vUv; flat out vec3 vN; flat out float vKind, vTop, vRnd;
   void main() {
-    ivec2 g = ivec2(int(aCell) % uSize.x, int(aCell) / uSize.x);
-    float kind = floor(texelFetch(uMask, g, 0).r * 255. + .5), r = fract(aCell); // phần nguyên là số thứ tự ô, phần lẻ là số ngẫu nhiên của ô
+    ivec2 g = ivec2(int(aCell.x) % uSize.x, int(aCell.x) / uSize.x);
+    float kind = floor(texelFetch(uMask, g, 0).r * 255. + .5), r = fract(aCell.x); // phần nguyên là số thứ tự ô, phần lẻ là số ngẫu nhiên của ô
     vec2 c = vec2(g) - vec2(uSize) * .5 + .5;
     // Chữ trồi lên lần lượt từ trái sang phải
     float k = clamp((uRise - (c.x / float(uSize.x) + .5) * .9 - r * .35) / .55, 0., 1.);
@@ -49,7 +49,7 @@
     float d = distance(c, uPtr.xy);
     h += uPtr.z * (kind > 0. ? 1.1 : 2.6) * exp(-d * d / 46.);
     h += kind > 0. ? up * uTall : 0.;
-    int f = gl_VertexID / 6, v = gl_VertexID % 6;
+    int f = int(aCell.y) / 6, v = int(aCell.y) % 6;
     vec2 q = vec2(v == 1 || v == 2 || v == 4 ? 1. : 0., v == 2 || v == 4 || v == 5 ? 1. : 0.);
     const float a = .5; vec3 p;
     if (f == 0) { p = vec3(mix(-a, a, q.x), 0., mix(a, -a, q.y)); vN = vec3(0., 1., 0.); }
@@ -94,10 +94,10 @@
   const U = Object.fromEntries(['uMask', 'uShade', 'uSize', 'uCam', 'uPtr', 'uTime', 'uRise', 'uTall', 'uEye', 'uFade'].map((n) => [n, gl.getUniformLocation(prog, n)]));
   gl.enable(gl.DEPTH_TEST);
   gl.uniform1i(U.uMask, 0); gl.uniform1i(U.uShade, 1);
-  // Hai nhóm ô: sàn chỉ cần mặt trên, chữ và ô nhô cao cần thêm mặt bên
-  const group = () => { const vao = gl.createVertexArray(), buf = gl.createBuffer(); gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 1, gl.FLOAT, false, 0, 0); gl.vertexAttribDivisor(0, 1); return { vao, buf, n: 0 }; };
-  const flats = group(), talls = group();
-  const fill = (g, list) => { gl.bindBuffer(gl.ARRAY_BUFFER, g.buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(list), gl.STATIC_DRAW); g.n = list.length; };
+  // Cả cảnh là một khối đỉnh duy nhất: vẽ một lần nhanh hơn nhiều so với lặp từng ô, nhất là khi vẽ bằng CPU
+  let count = 0;
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
   const fract = (v) => v - Math.floor(v), hash = (x, y) => fract(Math.sin(x * 41.3 + y * 289.1) * 43758.5453);
   const texture = (unit, w, h, data, filter) => {
     gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
@@ -139,14 +139,16 @@
       }
     }
     texture(1, W * Q, D * Q, shade, gl.LINEAR);
-    const a = [], b = [];
+    const verts = [];
     for (let n = 0; n < W * D; n++) {
       const x = n % W, z = Math.floor(n / W);
       if (Math.hypot((x - W / 2) / W, (z - D / 2) / D) > .53) continue; // ngoài vùng tối hẳn thì khỏi vẽ
       const r = hash(x, z) * .99;
-      (map[n] || r > .96 ? b : a).push(n + r);
+      // Ô sàn chỉ cần mặt trên, chữ và ô nhô cao cần thêm hai mặt bên
+      for (let v = 0, m = map[n] || r > .96 ? 18 : 6; v < m; v++) verts.push(n + r, v);
     }
-    fill(flats, a); fill(talls, b);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(verts), gl.STATIC_DRAW);
+    count = verts.length / 2;
     gl.uniform2i(U.uSize, W, D);
     gl.uniform2f(U.uFade, W * .52, D * .52);
   }
@@ -167,7 +169,7 @@
     const n = 5, far = 900, a = 1 / (TAN * aspect), b = 1 / TAN, A = (far + n) / (far - n), B = -2 * far * n / (far - n);
     return new Float32Array([r[0] * a, u[0] * b, f[0] * A, f[0], r[1] * a, u[1] * b, f[1] * A, f[1], r[2] * a, u[2] * b, f[2] * A, f[2], -dot(r, e) * a, -dot(u, e) * b, -dot(f, e) * A + B, -dot(f, e)]);
   }
-  let portrait = null, base, budget = cpu ? 3.4e5 : 3.2e6, slow = 0, prev = 0; // budget: số điểm ảnh tối đa mỗi khung
+  let portrait = null, base, budget = cpu ? 3.4e5 : 3.2e6, frames = 0, mark = 0; // budget: số điểm ảnh tối đa mỗi khung
   function resize() {
     const w = box.clientWidth, h = box.clientHeight, dpr = Math.min(devicePixelRatio || 1, 1.5, Math.sqrt((calm ? 3.2e6 : budget) / (w * h)));
     canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
@@ -195,11 +197,12 @@
     raf = 0;
     if (!t0) t0 = now;
     // Khung hình chậm liên tục thì giảm độ nét; đã giảm hết mức mà vẫn chậm thì dừng ở một khung tĩnh nét
-    if (!calm && prev && now - prev < 400) {
-      slow = now - prev > 30 ? slow + (now - prev) / 30 : Math.max(0, slow - 1);
-      if (slow > 30) { slow = 0; if (budget > 2e5) budget *= .6; else calm = true; resize(); }
+    frames++;
+    if (!calm && now - mark > 1200) {
+      const fps = frames * 1000 / (now - mark);
+      if (mark && now - mark < 2600 && fps < 26) { if (budget > 1.6e5) budget *= .6; else calm = true; resize(); }
+      mark = now; frames = 0;
     }
-    prev = now;
     const t = calm ? 3 : (now - t0) / 1000;
     if (now - ptr.last > 3500) { ptr.tx = Math.sin(t * .45 - 1) * word.w * .5; ptr.ty = Math.sin(t * .31) * word.h * .5; ptr.sx *= .98; ptr.sy *= .98; }
     ptr.x += (ptr.tx - ptr.x) * .09; ptr.y += (ptr.ty - ptr.y) * .09; cx += (ptr.sx - cx) * .05; cy += (ptr.sy - cy) * .05;
@@ -209,8 +212,7 @@
     gl.uniform3f(U.uPtr, ptr.x, ptr.y, Math.min(t / 2, 1)); gl.uniform3f(U.uEye, ...cam.e);
     gl.uniform1f(U.uTime, t); gl.uniform1f(U.uRise, rise); gl.uniform1f(U.uTall, tall * (1 - out * .55));
     gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    gl.bindVertexArray(flats.vao); gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, flats.n);
-    gl.bindVertexArray(talls.vao); gl.drawArraysInstanced(gl.TRIANGLES, 0, 18, talls.n);
+    gl.drawArrays(gl.TRIANGLES, 0, count);
     box.classList.add('gl');
     if (!calm) next();
   }
