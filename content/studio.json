@@ -1,0 +1,42 @@
+{
+  "name": "HAICHO Studio",
+  "siteUrl": "https://haicho-studio.github.io/",
+  "founded": "2024",
+  "based": {
+    "vi": "Việt Nam",
+    "en": "Vietnam"
+  },
+  "email": "",
+  "links": {
+    "steam": "",
+    "itch": "",
+    "discord": "",
+    "youtube": "",
+    "facebook": "",
+    "tiktok": "",
+    "x": "",
+    "bluesky": "",
+    "github": "https://github.com/HAICHO-Studio"
+  },
+  "tagline": {
+    "vi": "Studio game độc lập từ Việt Nam.",
+    "en": "An independent game studio from Vietnam."
+  },
+  "about": {
+    "title": {
+      "vi": "Về studio",
+      "en": "About the studio"
+    },
+    "body": {
+      "vi": [
+        "HAICHO Studio là studio của Tùng, một người làm game độc lập và hoạ sĩ 2D ở Việt Nam.",
+        "Studio bắt đầu từ năm 2024 và hiện đang làm trò chơi đầu tiên, UptoHell: Culi."
+      ],
+      "en": [
+        "HAICHO Studio is run by Tùng, an independent game developer and 2D artist in Vietnam.",
+        "The studio started in 2024 and is now making its first game, UptoHell: Culi."
+      ]
+    }
+  },
+  "showSlotNames": false
+}

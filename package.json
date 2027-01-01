@@ -1,0 +1,16 @@
+{
+  "name": "haicho-studio",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "node src/build.mjs",
+    "check": "node src/check.mjs",
+    "start": "node src/serve.mjs"
+  },
+  "dependencies": {
+    "sharp": "0.35.6"
+  }
+}
