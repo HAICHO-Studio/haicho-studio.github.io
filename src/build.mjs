@@ -63,7 +63,7 @@ async function video(file) {
   await copyFile(file, join(OUT, src));
   return { src, type: ext === '.webm' ? 'video/webm' : 'video/mp4' };
 }
-// Tìm tệp theo tên ô, đuôi nào cũng được: slot('media/games/x', 'hero') nhận hero.jpg, hero.png, hero.mp4...
+// Tìm tệp theo tên ô, đuôi nào cũng được: slot('media/games/x', 'cover') nhận cover.jpg, cover.png, cover.mp4...
 async function slot(dir, name) {
   if (!existsSync(dir)) return {};
   const files = (await readdir(dir)).sort();
@@ -74,16 +74,17 @@ async function slot(dir, name) {
 // ---------- Nội dung ----------
 const games = [];
 for (const f of (await readdir('content/games')).filter((f) => f.endsWith('.json'))) {
-  const g = await json(join('content/games', f)), slug = parse(f).name;
-  games.push({ ...g, slug, cover: await slot(join('media/games', slug), 'cover') });
+  const g = await json(join('content/games', f)), slug = parse(f).name, dir = join('media/games', slug);
+  games.push({ ...g, slug, cover: await slot(dir, 'cover'), logo: (await slot(dir, 'logo')).img, art: await slot(dir, 'splash') });
 }
 games.sort((a, b) => a.order - b.order);
-const hero = await slot('media/studio', 'hero');
+// Chưa có splash art thì đầu trang dùng tạm ảnh bìa
+for (const g of games) if (!g.art.img && !g.art.vid) g.art = g.cover;
 const studioLogo = (await slot('media/studio', 'logo')).img;
 const team = await slot('media/studio', 'studio');
 
 // ---------- Tài nguyên giao diện ----------
-for (const f of ['style.css', 'main.js', 'hero.js']) {
+for (const f of ['style.css', 'main.js', 'stage.js']) {
   const b = await readFile(join('src', f));
   ui[f] = `assets/${parse(f).name}-${hash(b)}${extname(f)}`;
   await writeFile(join(OUT, ui[f]), b);
@@ -92,8 +93,7 @@ await mkdir(join(OUT, 'assets/fonts'), { recursive: true });
 for (const f of await readdir('src/fonts')) await copyFile(join('src/fonts', f), join(OUT, 'assets/fonts', f));
 for (const f of await readdir('src/brand')) await copyFile(join('src/brand', f), join(OUT, 'assets', f));
 await sharp('src/brand/icon.svg', { density: 300 }).resize(180).png().toFile(join(OUT, 'assets/icon-180.png'));
-const ogFrom = hero.img?.file || 'src/brand/og.jpg';
-await sharp(ogFrom).rotate().resize(1200, 630, { fit: 'cover' }).jpeg({ quality: 84 }).toFile(join(OUT, 'assets/og.jpg'));
+await sharp('src/brand/og.jpg').resize(1200, 630, { fit: 'cover' }).jpeg({ quality: 84 }).toFile(join(OUT, 'assets/og.jpg'));
 
 // ---------- Khung trang ----------
 const CSP = ["default-src 'none'", "script-src 'self'", "style-src 'self'", "img-src 'self'", "media-src 'self'", "font-src 'self'", "manifest-src 'self'", "base-uri 'none'", "form-action 'none'"].join('; ');
@@ -145,7 +145,7 @@ ${LANGS.map((l) => `<link rel="alternate" hreflang="${l}" href="${url(l)}">`).jo
 <link rel="apple-touch-icon" href="${c.asset('assets/icon-180.png')}">
 <link rel="preload" href="${c.asset('assets/fonts/archivo-latin-standard-normal.woff2')}" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="${c.asset(ui['style.css'])}">
-<script src="${c.asset(ui['main.js'])}" defer></script>${cls === 'home' && !hero.img && !hero.vid ? `\n<script src="${c.asset(ui['hero.js'])}" defer></script>` : ''}
+<script src="${c.asset(ui['main.js'])}" defer></script>${cls === 'home' && !team.img && !team.vid ? `\n<script src="${c.asset(ui['stage.js'])}" defer></script>` : ''}
 ${data ? `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>` : ''}
 </head>
 <body class="${cls || 'no-hero'}">
@@ -201,10 +201,11 @@ await render('', {
   desc: (c) => c.t(studio.tagline), cls: 'home',
   ld: () => ({ '@context': 'https://schema.org', '@type': 'Organization', name: studio.name, url: siteUrl.href, foundingDate: studio.founded, logo: siteUrl.href + 'assets/icon-180.png', sameAs: links.map((l) => l.url) }),
   body: (c) => `
-<section class="hero">${hero.vid ? `${moving(c, hero, 'hero-media')}<button class="vid-toggle" type="button" data-pause="${c.T('pauseVideo')}" data-play="${c.T('playVideo')}">${c.T('pauseVideo')}</button>` : hero.img ? c.pic(hero.img, '', '100vw', 'class="hero-media" fetchpriority="high"') : '<canvas class="hero-media" aria-hidden="true"></canvas>'}
-<p class="hero-logo" aria-hidden="true"><span>HAICHO</span> <span>Studio</span></p>
-<h1><span class="vh">${esc(studio.name)}: </span>${esc(c.t(studio.tagline).replace(/\.$/, ''))}</h1>
-<p><a class="btn framed" href="#games">${c.T('seeGames')}</a></p>
+<section class="hero" aria-label="${c.T('ourGames')}">
+<h1 class="vh">${esc(studio.name)}: ${esc(c.t(studio.tagline).replace(/\.$/, ''))}</h1>
+<ul class="slides">${games.map((g, i) => `<li class="slide" id="splash-${g.slug}">${g.art.vid ? moving(c, g.art, 'splash') : g.art.img ? c.pic(g.art.img, '', '100vw', `class="splash" draggable="false" ${i ? 'loading="lazy"' : 'fetchpriority="high"'}`) : ph(`${g.slug}/splash.jpg`, '2560 × 1440').replace('class="ph"', 'class="ph splash"')}
+<div class="slide-text"><p class="sub">${c.T(g.status)}</p><h2${g.logo ? ' class="has-logo"' : ''}>${g.logo ? c.pic(g.logo, c.t(g.title), '40rem', 'draggable="false"') : split(c.t(g.title))}</h2>${say(c, g)}<p><a class="btn framed" href="#${g.slug}" draggable="false">${c.T('seeGame')}</a></p></div></li>`).join('\n')}</ul>
+<div class="pager" data-prev="${c.T('prev')}" data-next="${c.T('next')}" data-pause="${c.T('pause')}" data-play="${c.T('play')}"><ul>${games.map((g) => `<li><a href="#splash-${g.slug}">${esc(c.t(g.title))}</a></li>`).join('')}</ul></div>
 </section>
 <section class="pale list" id="games">
 <h2>${c.T('ourGames')}</h2>
@@ -215,7 +216,7 @@ await render('', {
 </section>
 <section class="band pale" id="about"><div class="bits"></div>
 <div class="text"><h2>${c.T(studio.about.title)}</h2><p class="sub">${esc(c.t(studio.tagline).replace(/\.$/, ''))}</p>${paras(c.t(studio.about.body))}<p><a class="btn" href="#contact">${c.T('contact')}</a></p></div>
-${plate(c, team, 'studio/studio.jpg', '1920 × 1080', '(min-width: 62rem) 45vw, 100vw')}
+${team.img || team.vid ? plate(c, team, '', '', '(min-width: 62rem) 45vw, 100vw') : `<div class="plate stage" aria-hidden="true"><canvas></canvas><p><span>HAICHO</span> <span>Studio</span></p></div>`}
 </section>
 ${next.map((g, i) => `<section class="band ${i % 2 ? 'pale blocky' : 'gold flip'}" id="${g.slug}">${i % 2 ? `<p class="ghost" aria-hidden="true">${own(c.t(g.title))}</p>` : ''}<div class="bits"></div>
 <div class="text"><h2>${split(c.t(g.title))}</h2><p class="sub">${c.T(g.status)}</p>${say(c, g)}</div>

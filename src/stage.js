@@ -1,5 +1,5 @@
-// Cảnh đầu trang: mặt sàn khối vuông, tên studio nhô lên từ sàn. Viết thẳng bằng WebGL2, không dùng thư viện ngoài.
-// Máy không có WebGL2 thì trang tự hiện chữ thường thay thế. Khi có media/studio/hero.jpg thì tệp này không được tải.
+// Cảnh ở khu giới thiệu studio: mặt sàn khối vuông, tên studio nhô lên từ sàn. Viết thẳng bằng WebGL2, không dùng thư viện ngoài.
+// Máy không có WebGL2 thì trang tự hiện chữ thường thay thế. Khi có media/studio/studio.jpg thì tệp này không được tải.
 (() => {
   // Mỗi chữ là một lưới ô vuông: "bề rộng:các hàng viết ở hệ 16"
   const BIG = {
@@ -21,7 +21,7 @@
     I: '3:7.7.7.7.7.7.7.7.7',
     O: '10:78.1fe.3cf.387.387.387.3cf.1fe.fc'
   };
-  const box = document.querySelector('.hero');
+  const box = document.querySelector('.stage');
   const canvas = box?.querySelector('canvas');
   if (!canvas) return;
   // Trình duyệt không dùng được card đồ hoạ thì phải vẽ bằng CPU: bỏ khử răng cưa và giảm số điểm ảnh ngay từ đầu
@@ -177,12 +177,12 @@
     gl.viewport(0, 0, canvas.width, canvas.height);
     aspect = w / h;
     if (portrait !== aspect < .95) layout(portrait = aspect < .95);
-    base = portrait ? { yaw: -.1, pitch: .98, tz: 14 } : { yaw: -.1, pitch: .86, tz: 16 };
+    base = portrait ? { yaw: -.16, pitch: .98, tz: 4 } : { yaw: -.16, pitch: .9, tz: 3 };
     // Lùi máy quay tới khi cả cụm chữ nằm gọn trong khung
     for (dist = 60; dist < 600; dist += 2) {
       const c = look(base.yaw, base.pitch, dist, base.tz);
       const pts = [-1, 1].flatMap((i) => [-1, 1].map((j) => project(c, [i * word.w / 2, tall, j * word.h / 2])));
-      if (pts.every(([x, y]) => Math.abs(x) < (portrait ? .8 : .66) && y < .8 && y > (portrait ? -.16 : -.06))) break;
+      if (pts.every(([x, y]) => Math.abs(x) < .84 && Math.abs(y) < .8)) break;
     }
   }
 
@@ -193,7 +193,7 @@
     const d = cam.f.map((v, i) => v + cam.r[i] * nx * TAN * aspect + cam.u[i] * ny * TAN), k = -cam.e[1] / d[1];
     ptr.tx = cam.e[0] + d[0] * k; ptr.ty = cam.e[2] + d[2] * k; ptr.sx = nx; ptr.sy = ny; ptr.last = performance.now();
   }, { passive: true });
-  let t0 = 0, cx = 0, cy = 0, raf = 0, seen = true;
+  let t0 = 0, cx = 0, cy = 0, raf = 0, seen = false;
   function draw(now) {
     raf = 0;
     if (!t0) t0 = now;
@@ -207,11 +207,11 @@
     const t = calm ? 3 : (now - t0) / 1000;
     if (now - ptr.last > 3500) { ptr.tx = Math.sin(t * .45 - 1) * word.w * .5; ptr.ty = Math.sin(t * .31) * word.h * .5; ptr.sx *= .98; ptr.sy *= .98; }
     ptr.x += (ptr.tx - ptr.x) * .09; ptr.y += (ptr.ty - ptr.y) * .09; cx += (ptr.sx - cx) * .05; cy += (ptr.sy - cy) * .05;
-    const out = Math.min(Math.max(scrollY / box.clientHeight, 0), 1), rise = calm ? 9 : Math.max(0, t - .15) * 1.15;
-    cam = look(base.yaw + cx * .12 + out * .2, base.pitch - cy * .04 - out * .3, dist * (1 + .16 * Math.max(0, 1 - t / 2.2) ** 3) * (1 - out * .18), base.tz);
+    const rise = calm ? 9 : Math.max(0, t - .15) * 1.15;
+    cam = look(base.yaw + cx * .12, base.pitch - cy * .05, dist * (1 + .16 * Math.max(0, 1 - t / 2.2) ** 3), base.tz);
     gl.uniformMatrix4fv(U.uCam, false, matrix(cam));
     gl.uniform3f(U.uPtr, ptr.x, ptr.y, Math.min(t / 2, 1)); gl.uniform3f(U.uEye, ...cam.e);
-    gl.uniform1f(U.uTime, t); gl.uniform1f(U.uRise, rise); gl.uniform1f(U.uTall, tall * (1 - out * .55));
+    gl.uniform1f(U.uTime, t); gl.uniform1f(U.uRise, rise); gl.uniform1f(U.uTall, tall);
     gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.drawArrays(gl.TRIANGLES, 0, count);
     box.classList.add('gl');
@@ -220,6 +220,7 @@
   const next = () => { if (!raf && seen && !document.hidden) raf = requestAnimationFrame(draw); };
   canvas.addEventListener('webglcontextlost', () => { seen = false; box.classList.remove('gl'); });
   new ResizeObserver(() => { resize(); next(); }).observe(box);
-  new IntersectionObserver(([x]) => { seen = x.isIntersecting; next(); }).observe(box);
+  // Chữ chỉ trồi lên khi người xem cuộn tới
+  new IntersectionObserver(([x]) => { seen = x.isIntersecting && (t0 > 0 || x.intersectionRatio > .3); next(); }, { threshold: [0, .31] }).observe(box);
   document.addEventListener('visibilitychange', next);
 })();

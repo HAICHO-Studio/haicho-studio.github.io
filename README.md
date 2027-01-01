@@ -8,12 +8,17 @@ Repo này công khai, ai cũng đọc được, kể cả lịch sử thay đổ
 
 Mở thư mục trên github.com, chọn **Add file → Upload files**, kéo tệp vào rồi bấm **Commit changes**. Ảnh nhận `.jpg .png .webp .avif`, video nhận `.mp4 .webm`. Khi thay bằng tệp khác đuôi, nhớ xóa tệp cũ.
 
+Thư mục của từng game: `media/games/uptohell-culi/`, `media/games/uptohell-leader/`, `media/games/uptohell-admin/`.
+
 | Chỗ trên trang | Đặt tệp | Cỡ nên dùng |
 |---|---|---|
-| Nền đầu trang (chưa có thì là cảnh khối 3D chữ HAICHO STUDIO) | `media/studio/hero.jpg`, thêm `hero.mp4` nếu muốn có video | 2560 × 1440, video dưới 10 MB |
-| Ảnh bìa từng game (chưa có thì là ô xám) | `cover.jpg` hoặc `cover.mp4` trong `media/games/uptohell-culi/`, `uptohell-leader/`, `uptohell-admin/` | 1920 × 1080, chủ thể ở giữa hoặc hơi lệch phải |
-| Hình bên cạnh phần "Chúng tôi là HAICHO" (chưa có thì là ô xám) | `media/studio/studio.jpg` hoặc `studio.mp4` | 1920 × 1080 |
+| Splash art đầu trang, mỗi game một ảnh (chưa có thì dùng ảnh bìa, chưa có nữa thì là ô xám) | `splash.jpg` hoặc `splash.mp4` trong thư mục của game | 2560 × 1440, nhân vật ở nửa trên, chừa phần dưới cho chữ. Video dưới 10 MB |
+| Logo của game, thay cho tên viết bằng chữ trên splash | `logo.png` trong thư mục của game | nền trong suốt, rộng khoảng 1200 |
+| Ảnh bìa của game (chưa có thì là ô xám) | `cover.jpg` hoặc `cover.mp4` trong thư mục của game | 1920 × 1080, chủ thể ở giữa hoặc hơi lệch phải |
+| Hình bên cạnh phần "Chúng tôi là HAICHO" (chưa có thì là chữ HAICHO STUDIO 3D) | `media/studio/studio.jpg` hoặc `studio.mp4` | 1920 × 1080 |
 | Logo trên thanh menu | `media/studio/logo.png` | nền trong suốt, hiện trên nền đen |
+
+Dãy đầu trang tự chuyển: ảnh ở lại 7 giây, video ở lại hết độ dài của nó (từ 6 tới 20 giây). Thứ tự theo số `order` trong `content/games/`. Muốn đổi thời gian thì tìm chữ `stay` trong `src/main.js`.
 
 Ảnh được tự thu nhỏ cho điện thoại và tự xóa dữ liệu ẩn (toạ độ, tên máy). Muốn ô xám hiện tên tệp cần đặt thì sửa `"showSlotNames"` thành `true` trong `content/studio.json`.
 
