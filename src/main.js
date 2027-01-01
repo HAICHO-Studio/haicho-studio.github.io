@@ -44,10 +44,11 @@ if (bands.length && !calm) {
 
 // Khung ảnh: lớp ô vuông tan dần khi cuộn tới, sau đó ô dưới con trỏ sáng lên
 if (!calm) {
-  const show = new IntersectionObserver((list) => {
-    for (const { target, isIntersecting } of list) if (isIntersecting) { target.classList.add('in'); show.unobserve(target); }
-  }, { rootMargin: '0px 0px -18% 0px' });
-  for (const el of document.querySelectorAll('.text > *, .list h2, .cards li')) { el.classList.add('rise'); show.observe(el); }
+  const reveal = (rootMargin) => new IntersectionObserver((list, self) => {
+    for (const { target, isIntersecting } of list) if (isIntersecting) { target.classList.add('in'); self.unobserve(target); }
+  }, { rootMargin });
+  const show = reveal('0px 0px -18% 0px'), showText = reveal('0px'); // chữ hiện ngay khi vào màn hình, kể cả cửa sổ thấp
+  for (const el of document.querySelectorAll('.text > *, .list h2, .cards li')) { el.classList.add('rise'); showText.observe(el); }
   for (const plate of document.querySelectorAll('.plate:not(.stage)')) {
     const cells = document.createElement('div');
     cells.className = 'cells';
