@@ -10,6 +10,7 @@ import { ui } from './ui.mjs';
 const OUT = 'dist';
 const PREVIEW = process.argv.includes('--preview'); // liên kết kèm index.html để mở không cần máy chủ
 const LANGS = ['vi', 'en'];
+const LANG_NAMES = { vi: 'Tiếng Việt', en: 'English' };
 const IMG = ['.png', '.jpg', '.jpeg', '.webp', '.avif'];
 const VID = ['.mp4', '.webm'];
 const MB = 1024 * 1024;
@@ -113,8 +114,7 @@ const paras = (a) => a.map((p) => `<p>${esc(p)}</p>`).join('');
 async function render(path, { title, desc, body, cls = '', only, noindex, absolute, ld }) {
   for (const lang of only || LANGS) {
     const c = makeCtx(lang, (lang === 'en' ? 'en/' : '') + path, absolute);
-    const other = lang === 'vi' ? 'en' : 'vi';
-    const otherHref = c.root + (other === 'en' ? 'en/' : '') + (noindex ? '' : path) + (PREVIEW ? 'index.html' : '');
+    const langHref = (l) => c.root + (l === 'en' ? 'en/' : '') + (noindex ? '' : path) + (PREVIEW ? 'index.html' : '');
     const ttl = title ? `${title(c)} | ${studio.name}` : studio.name;
     const url = (l) => siteUrl.href + (l === 'en' ? 'en/' : '') + path;
     const item = (id) => `<li><a href="${path === '' ? '' : c.page()}#${id}">${c.T(id)}</a></li>`;
@@ -154,7 +154,9 @@ ${data ? `<script type="application/ld+json">${JSON.stringify(data).replace(/</g
 <button class="menu-btn" type="button" aria-expanded="false" aria-controls="nav">${c.T('menu')}</button>
 <nav id="nav" aria-label="${c.T('menu')}"><ul>
 ${item('games')}${item('about')}${item('contact')}
-<li class="lang"><a href="${otherHref}" lang="${other}" hreflang="${other}">${c.T('otherLang')}</a></li>
+<li><details class="lang"><summary><span class="vh">${c.T('language')}: </span><span lang="${lang}">${LANG_NAMES[lang]}</span></summary><ul>
+${LANGS.map((l) => `<li><a href="${langHref(l)}" lang="${l}" hreflang="${l}"${l === lang ? ' aria-current="true"' : ''}>${LANG_NAMES[l]}</a></li>`).join('\n')}
+</ul></details></li>
 </ul></nav>
 ${steam ? `<a class="btn top-cta" href="${esc(steam.url)}" rel="noopener noreferrer">${c.T('wishlistShort')}</a>` : ''}
 </header>

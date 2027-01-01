@@ -10,6 +10,14 @@ document.querySelector('#nav').addEventListener('click', (e) => { if (e.target.c
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && menu.getAttribute('aria-expanded') === 'true') { setMenu(false); menu.focus(); }
 });
+
+// Danh sách ngôn ngữ: bấm ra ngoài hoặc nhấn Esc thì đóng lại
+const lang = document.querySelector('.lang');
+document.addEventListener('click', (e) => { if (!lang.contains(e.target)) lang.open = false; });
+lang.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && lang.open) { e.stopPropagation(); lang.open = false; lang.querySelector('summary').focus(); }
+});
+
 const onBar = () => bar.classList.toggle('solid', scrollY > 40);
 addEventListener('scroll', onBar, { passive: true });
 onBar();

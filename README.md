@@ -11,7 +11,7 @@ Mở thư mục trên github.com, chọn **Add file → Upload files**, kéo t�
 | Chỗ trên trang | Đặt tệp | Cỡ nên dùng |
 |---|---|---|
 | Nền đầu trang (chưa có thì là sàn gạch vẽ sẵn) | `media/studio/hero.jpg`, thêm `hero.mp4` nếu muốn có video | 2560 × 1440, video dưới 10 MB |
-| Ảnh bìa từng game (chưa có thì là ô xám) | `media/games/uptohell-culi/cover.jpg`, `media/games/du-an-tiep-theo/cover.jpg`, hoặc `cover.mp4` | 1920 × 1920, chủ thể ở giữa, phần dưới tối |
+| Ảnh bìa từng game (chưa có thì là ô xám) | `cover.jpg` hoặc `cover.mp4` trong `media/games/uptohell-culi/`, `uptohell-leader/`, `uptohell-admin/` | 1920 × 1920, chủ thể ở giữa, phần dưới tối |
 | Logo trên thanh menu | `media/studio/logo.png` | nền trong suốt, hiện trên nền đen |
 
 Ảnh được tự thu nhỏ cho điện thoại và tự xóa dữ liệu ẩn (toạ độ, tên máy). Muốn ô xám hiện tên tệp cần đặt thì sửa `"showSlotNames"` thành `true` trong `content/studio.json`.

@@ -8,7 +8,7 @@ export const ui = {
   contact: { vi: 'Liên hệ', en: 'Contact' },
   contactNoEmail: { vi: 'Theo dõi và liên hệ với studio qua các kênh này.', en: 'Follow and reach the studio here.' },
   privacy: { vi: 'Quyền riêng tư', en: 'Privacy' },
-  otherLang: { vi: 'English', en: 'Tiếng Việt' },
+  language: { vi: 'Ngôn ngữ', en: 'Language' },
   wishlist: { vi: 'Thêm vào wishlist trên Steam', en: 'Wishlist on Steam' },
   wishlistShort: { vi: 'Wishlist', en: 'Wishlist' },
   pauseVideo: { vi: 'Dừng video nền', en: 'Pause background video' },
