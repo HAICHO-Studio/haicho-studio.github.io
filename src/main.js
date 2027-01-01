@@ -11,16 +11,19 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && menu.getAttribute('aria-expanded') === 'true') { setMenu(false); menu.focus(); }
 });
 
-// Danh sách ngôn ngữ: bấm ra ngoài hoặc nhấn Esc thì đóng lại
-const lang = document.querySelector('.lang');
-document.addEventListener('click', (e) => { if (!lang.contains(e.target)) lang.open = false; });
-lang.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && lang.open) { e.stopPropagation(); lang.open = false; lang.querySelector('summary').focus(); }
-});
-
-const onBar = () => bar.classList.toggle('solid', scrollY > 40);
-addEventListener('scroll', onBar, { passive: true });
-onBar();
+// Danh sách mở rộng (game, ngôn ngữ): rê chuột là mở, bấm ra ngoài hoặc nhấn Esc thì đóng
+const drops = [...document.querySelectorAll('.drop')];
+const mouse = matchMedia('(hover: hover) and (min-width: 48.01rem)');
+for (const d of drops) {
+  let hovered = false;
+  d.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse' && mouse.matches && !d.open) { d.open = true; hovered = true; } });
+  d.addEventListener('pointerleave', () => { if (hovered) { d.open = false; hovered = false; } });
+  d.querySelector('summary').addEventListener('click', (e) => { if (hovered) { e.preventDefault(); hovered = false; } });
+  d.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && d.open) { e.stopPropagation(); d.open = false; d.querySelector('summary').focus(); }
+  });
+}
+document.addEventListener('click', (e) => { for (const d of drops) if (!d.contains(e.target) || e.target.closest('.drop a')) d.open = false; });
 
 // Từng khu: --p chạy từ -1 (vừa ló ra ở dưới) tới 1 (vừa khuất ở trên), CSS dùng để trôi chữ nền, ô vuông và ảnh
 const bands = [...document.querySelectorAll('.band')];
@@ -44,7 +47,7 @@ if (!calm) {
   const show = new IntersectionObserver((list) => {
     for (const { target, isIntersecting } of list) if (isIntersecting) { target.classList.add('in'); show.unobserve(target); }
   }, { rootMargin: '0px 0px -18% 0px' });
-  for (const el of document.querySelectorAll('.band h2, .tag, .say, .now-text .btn, .strip, .about-text, .reach')) { el.classList.add('rise'); show.observe(el); }
+  for (const el of document.querySelectorAll('.text > *, .list h2, .cards li')) { el.classList.add('rise'); show.observe(el); }
   for (const plate of document.querySelectorAll('.plate')) {
     const cells = document.createElement('div');
     cells.className = 'cells';

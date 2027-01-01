@@ -80,6 +80,7 @@ for (const f of (await readdir('content/games')).filter((f) => f.endsWith('.json
 games.sort((a, b) => a.order - b.order);
 const hero = await slot('media/studio', 'hero');
 const studioLogo = (await slot('media/studio', 'logo')).img;
+const team = await slot('media/studio', 'studio');
 
 // ---------- Tài nguyên giao diện ----------
 for (const f of ['style.css', 'main.js', 'hero.js']) {
@@ -151,21 +152,28 @@ ${data ? `<script type="application/ld+json">${JSON.stringify(data).replace(/</g
 <a class="skip" href="#main">${c.T('skip')}</a>
 <header class="top">
 <a class="brand" href="${c.page()}">${studioLogo ? c.pic(studioLogo, studio.name, '200px', '') : 'HAICHO'}</a>
-<button class="menu-btn" type="button" aria-expanded="false" aria-controls="nav">${c.T('menu')}</button>
 <nav id="nav" aria-label="${c.T('menu')}"><ul>
-${item('games')}${item('about')}${item('contact')}
-<li><details class="lang"><summary><span class="vh">${c.T('language')}: </span><span lang="${lang}">${LANG_NAMES[lang]}</span></summary><ul>
-${LANGS.map((l) => `<li><a href="${langHref(l)}" lang="${l}" hreflang="${l}"${l === lang ? ' aria-current="true"' : ''}>${LANG_NAMES[l]}</a></li>`).join('\n')}
+<li><details class="drop"><summary>${c.T('games')}</summary><ul>
+${games.map((g) => `<li><a href="${path === '' ? '' : c.page()}#${g.slug}">${esc(c.t(g.title))}</a></li>`).join('\n')}
 </ul></details></li>
+${item('about')}${item('contact')}
 </ul></nav>
-${steam ? `<a class="btn top-cta" href="${esc(steam.url)}" rel="noopener noreferrer">${c.T('wishlistShort')}</a>` : ''}
+<details class="drop lang"><summary><span class="vh">${c.T('language')}: </span><span lang="${lang}">${LANG_NAMES[lang]}</span></summary><ul>
+${LANGS.map((l) => `<li><a href="${langHref(l)}" lang="${l}" hreflang="${l}"${l === lang ? ' aria-current="true"' : ''}>${LANG_NAMES[l]}</a></li>`).join('\n')}
+</ul></details>
+${steam ? `<a class="btn top-cta" href="${esc(steam.url)}" rel="noopener noreferrer">${c.T('wishlistShort')}</a>` : `<a class="btn top-cta" href="${path === '' ? '' : c.page()}#games">${c.T('seeGames')}</a>`}
+<button class="menu-btn" type="button" aria-expanded="false" aria-controls="nav"><span class="vh">${c.T('menu')}</span></button>
 </header>
 <main id="main" tabindex="-1">
 ${body(c)}
 </main>
-<footer class="foot"><div class="wrap">
-<p>© ${new Date().getUTCFullYear()} ${esc(studio.name)}. ${c.T('rights')}</p><p><a href="${c.page('privacy/')}">${c.T('privacy')}</a></p>
-</div></footer>
+<footer class="foot" id="contact">
+<h2>${c.T('contact')}</h2>
+<ul class="reach">${studio.email ? `<li><a href="mailto:${esc(studio.email)}">${esc(studio.email)}</a></li>` : ''}${links.map((l) => `<li>${ext(l)}</li>`).join('')}</ul>
+<p class="foot-logo" aria-hidden="true">HAICHO</p>
+<p>© ${new Date().getUTCFullYear()} ${esc(studio.name)}. ${c.T('rights')}</p>
+<p><a href="${c.page('privacy/')}">${c.T('privacy')}</a></p>
+</footer>
 </body>
 </html>
 `;
@@ -180,12 +188,13 @@ ${body(c)}
 // Ô xám giữ chỗ khi chưa có ảnh: đúng khung của ảnh thật, thả tệp vào media/ là tự thay
 const ph = (file, size) => `<div class="ph">${studio.showSlotNames ? `<span>${esc(file)}<br>${esc(size)}</span>` : ''}</div>`;
 const moving = (c, { img, vid }, cls) => `<video class="${cls}" muted loop playsinline autoplay preload="metadata"${img ? ` poster="${c.asset(img.src)}"` : ''}><source src="${c.asset(vid.src)}" type="${vid.type}"></video>`;
-// Khung ảnh bìa: cạnh cắt bậc thang, lớp ô vuông phía trên do main.js thêm vào
-const plate = (c, g, sizes) => `<div class="plate">${g.cover.vid ? moving(c, g.cover, 'cover') : g.cover.img ? c.pic(g.cover.img, '', sizes, 'class="cover" loading="lazy"') : ph(`${g.slug}/cover.jpg`, '1920 × 1440')}</div>`;
+// Khung ảnh: lớp ô vuông tan dần do main.js thêm vào
+const plate = (c, { img, vid }, file, size, sizes, tag = 'div') => `<${tag} class="plate">${vid ? moving(c, { img, vid }, 'cover') : img ? c.pic(img, '', sizes, 'class="cover" loading="lazy"') : ph(file, size).replace(/div/g, tag)}</${tag}>`;
+const cover = (c, g, sizes, tag) => plate(c, g.cover, `${g.slug}/cover.jpg`, '1920 × 1080', sizes, tag);
 // "UptoHell: Culi" tách thành hai dòng, dòng sau là tên riêng của phần
 const split = (title) => esc(title).replace(/: (.+)$/, ': <span>$1</span>');
 const own = (title) => esc(title.split(': ').at(-1));
-const wish = (c) => (steam ? `<p><a class="btn" href="${esc(steam.url)}" rel="noopener noreferrer">${c.T('wishlist')}</a></p>` : '');
+const say = (c, g) => (c.t(g.short) ? `<p>${c.T(g.short)}</p>` : '');
 const [now, ...next] = games;
 
 await render('', {
@@ -193,23 +202,25 @@ await render('', {
   ld: () => ({ '@context': 'https://schema.org', '@type': 'Organization', name: studio.name, url: siteUrl.href, foundingDate: studio.founded, logo: siteUrl.href + 'assets/icon-180.png', sameAs: links.map((l) => l.url) }),
   body: (c) => `
 <section class="hero">${hero.vid ? `${moving(c, hero, 'hero-media')}<button class="vid-toggle" type="button" data-pause="${c.T('pauseVideo')}" data-play="${c.T('playVideo')}">${c.T('pauseVideo')}</button>` : hero.img ? c.pic(hero.img, '', '100vw', 'class="hero-media" fetchpriority="high"') : '<canvas class="hero-media" aria-hidden="true"></canvas>'}
-<h1><span>HAICHO</span> <span>Studio</span></h1>
-<div class="hero-text"><p>${c.T(studio.tagline)}</p><p><a class="btn" href="#games">${c.T('seeGames')}</a></p></div>
+<p class="hero-logo" aria-hidden="true"><span>HAICHO</span> <span>Studio</span></p>
+<h1><span class="vh">${esc(studio.name)}: </span>${esc(c.t(studio.tagline).replace(/\.$/, ''))}</h1>
+<p><a class="btn framed" href="#games">${c.T('seeGames')}</a></p>
 </section>
-<section class="band pale now" id="games"><p class="ghost" aria-hidden="true">${own(c.t(now.title))}</p><div class="bits"></div>
-<div class="now-text"><p class="tag">${c.T(now.status)}</p><h2>${split(c.t(now.title))}</h2>${c.t(now.short) ? `<p class="say">${c.T(now.short)}</p>` : ''}${wish(c)}</div>
-${plate(c, now, '(min-width: 62rem) 58vw, 100vw')}
+<section class="pale list" id="games">
+<h2>${c.T('ourGames')}</h2>
+<ul class="cards">${games.map((g) => `<li><a href="#${g.slug}">${cover(c, g, '(min-width: 62rem) 30vw, 90vw', 'span')}<span class="state">${c.T(g.status)}</span><strong>${esc(c.t(g.title))}</strong>${c.t(g.short) ? `<span>${c.T(g.short)}</span>` : ''}</a></li>`).join('\n')}</ul>
 </section>
-${next.length ? `<section class="band dark next"><div class="bits"></div><div class="wrap"><h2>${c.T('upcoming')}</h2>
-<div class="cards">${next.map((g) => `<article class="card">${plate(c, g, '(min-width: 48rem) 48vw, 100vw')}<div class="strip"><h3>${esc(c.t(g.title))}</h3><p>${c.T(g.status)}</p></div>${c.t(g.short) ? `<p class="say">${c.T(g.short)}</p>` : ''}</article>`).join('\n')}</div></div>
-</section>` : ''}
-<section class="band gold about" id="about"><p class="ghost" aria-hidden="true">HAICHO</p><div class="bits"></div>
-<div class="wrap"><h2>${c.T(studio.about.title)}</h2><div class="about-text">${paras(c.t(studio.about.body))}</div></div>
+<section class="band dark full" id="${now.slug}">${cover(c, now, '100vw')}
+<div class="text"><h2>${split(c.t(now.title))}</h2><p class="sub">${c.T(now.status)}</p>${say(c, now)}${steam ? `<p><a class="btn" href="${esc(steam.url)}" rel="noopener noreferrer">${c.T('wishlist')}</a></p>` : next.length ? `<p><a class="btn" href="#${next[0].slug}">${c.T('nextGames')}</a></p>` : ''}</div>
 </section>
-<section class="band dark contact" id="contact"><div class="bits"></div>
-<div class="wrap"><h2>${c.T('contact')}</h2><div>${studio.email ? '' : `<p class="say">${c.T('contactNoEmail')}</p>`}
-<ul class="reach">${studio.email ? `<li class="mail"><a href="mailto:${esc(studio.email)}">${esc(studio.email)}</a></li>` : ''}${links.map((l) => `<li>${ext(l)}</li>`).join('')}</ul></div></div>
-</section>`
+<section class="band pale" id="about"><div class="bits"></div>
+<div class="text"><h2>${c.T(studio.about.title)}</h2><p class="sub">${esc(c.t(studio.tagline).replace(/\.$/, ''))}</p>${paras(c.t(studio.about.body))}<p><a class="btn" href="#contact">${c.T('contact')}</a></p></div>
+${plate(c, team, 'studio/studio.jpg', '1920 × 1080', '(min-width: 62rem) 45vw, 100vw')}
+</section>
+${next.map((g, i) => `<section class="band ${i % 2 ? 'pale blocky' : 'gold flip'}" id="${g.slug}">${i % 2 ? `<p class="ghost" aria-hidden="true">${own(c.t(g.title))}</p>` : ''}<div class="bits"></div>
+<div class="text"><h2>${split(c.t(g.title))}</h2><p class="sub">${c.T(g.status)}</p>${say(c, g)}</div>
+${cover(c, g, '(min-width: 62rem) 45vw, 100vw')}
+</section>`).join('\n')}`
 });
 
 await render('privacy/', {

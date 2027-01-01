@@ -11,7 +11,8 @@ Mở thư mục trên github.com, chọn **Add file → Upload files**, kéo t�
 | Chỗ trên trang | Đặt tệp | Cỡ nên dùng |
 |---|---|---|
 | Nền đầu trang (chưa có thì là cảnh khối 3D chữ HAICHO STUDIO) | `media/studio/hero.jpg`, thêm `hero.mp4` nếu muốn có video | 2560 × 1440, video dưới 10 MB |
-| Ảnh bìa từng game (chưa có thì là ô xám) | `cover.jpg` hoặc `cover.mp4` trong `media/games/uptohell-culi/`, `uptohell-leader/`, `uptohell-admin/` | 1920 × 1440, chủ thể ở giữa |
+| Ảnh bìa từng game (chưa có thì là ô xám) | `cover.jpg` hoặc `cover.mp4` trong `media/games/uptohell-culi/`, `uptohell-leader/`, `uptohell-admin/` | 1920 × 1080, chủ thể ở giữa hoặc hơi lệch phải |
+| Hình bên cạnh phần "Chúng tôi là HAICHO" (chưa có thì là ô xám) | `media/studio/studio.jpg` hoặc `studio.mp4` | 1920 × 1080 |
 | Logo trên thanh menu | `media/studio/logo.png` | nền trong suốt, hiện trên nền đen |
 
 Ảnh được tự thu nhỏ cho điện thoại và tự xóa dữ liệu ẩn (toạ độ, tên máy). Muốn ô xám hiện tên tệp cần đặt thì sửa `"showSlotNames"` thành `true` trong `content/studio.json`.

@@ -66,7 +66,7 @@
   in vec3 vPos; in vec2 vUv; flat in vec3 vN; flat in float vKind, vTop, vRnd;
   out vec4 o;
   void main() {
-    vec3 col = vec3(.03, .0335, .036) * (.7 + .7 * vRnd);
+    vec3 col = vec3(.017, .029, .046) * (.65 + .8 * vRnd);
     if (vKind > 1.5) col = vec3(.8, .81, .79); else if (vKind > .5) col = vec3(.93, .5, .014);
     const vec3 L = vec3(-.606, .723, -.332);
     float top = step(.5, vN.y), floorTop = top * step(vKind, .5);
@@ -74,7 +74,8 @@
     vec3 P = vec3(uPtr.x, 9., uPtr.y) - vPos; float pd = length(P);
     float lamp = uPtr.z * max(dot(vN, P / pd), 0.) * 260. / (60. + pd * pd);
     float shade = .1 + 1.2 * max(dot(vN, L), 0.) * lit;
-    vec3 c = col * (shade * vec3(1., .985, .95) + lamp * vec3(1., .86, .62) * (vKind > .5 ? .16 : 2.6));
+    float cool = .55 * max(dot(vN, vec3(.82, .5, -.28)), 0.) * smoothstep(-.1, .5, vPos.x / uFade.x);
+    vec3 c = col * (shade * vec3(1., .985, .95) + lamp * vec3(1., .86, .62) * (vKind > .5 ? .16 : 3.2) + cool * vec3(.35, .55, 1.));
     c *= mix(clamp(.42 + (vPos.y + .6) / 7., .3, 1.), 1., top);
     // Khe giữa các ô, tự mờ đi khi ô quá nhỏ để không bị nhiễu hạt
     vec2 q = top > .5 ? vUv : vec2(vUv.x, .5), w = fwidth(q), e = min(q, 1. - q);
@@ -176,12 +177,12 @@
     gl.viewport(0, 0, canvas.width, canvas.height);
     aspect = w / h;
     if (portrait !== aspect < .95) layout(portrait = aspect < .95);
-    base = portrait ? { yaw: -.22, pitch: 1.02, tz: 7 } : { yaw: -.27, pitch: .9, tz: 6 };
+    base = portrait ? { yaw: -.1, pitch: .98, tz: 14 } : { yaw: -.1, pitch: .86, tz: 16 };
     // Lùi máy quay tới khi cả cụm chữ nằm gọn trong khung
     for (dist = 60; dist < 600; dist += 2) {
       const c = look(base.yaw, base.pitch, dist, base.tz);
       const pts = [-1, 1].flatMap((i) => [-1, 1].map((j) => project(c, [i * word.w / 2, tall, j * word.h / 2])));
-      if (pts.every(([x, y]) => Math.abs(x) < (portrait ? .92 : .9) && y < .84 && y > (portrait ? -.42 : -.6))) break;
+      if (pts.every(([x, y]) => Math.abs(x) < (portrait ? .8 : .66) && y < .8 && y > (portrait ? -.16 : -.06))) break;
     }
   }
 
@@ -207,7 +208,7 @@
     if (now - ptr.last > 3500) { ptr.tx = Math.sin(t * .45 - 1) * word.w * .5; ptr.ty = Math.sin(t * .31) * word.h * .5; ptr.sx *= .98; ptr.sy *= .98; }
     ptr.x += (ptr.tx - ptr.x) * .09; ptr.y += (ptr.ty - ptr.y) * .09; cx += (ptr.sx - cx) * .05; cy += (ptr.sy - cy) * .05;
     const out = Math.min(Math.max(scrollY / box.clientHeight, 0), 1), rise = calm ? 9 : Math.max(0, t - .15) * 1.15;
-    cam = look(base.yaw + cx * .07 + out * .25, base.pitch - cy * .04 - out * .3, dist * (1 + .16 * Math.max(0, 1 - t / 2.2) ** 3) * (1 - out * .18), base.tz);
+    cam = look(base.yaw + cx * .12 + out * .2, base.pitch - cy * .04 - out * .3, dist * (1 + .16 * Math.max(0, 1 - t / 2.2) ** 3) * (1 - out * .18), base.tz);
     gl.uniformMatrix4fv(U.uCam, false, matrix(cam));
     gl.uniform3f(U.uPtr, ptr.x, ptr.y, Math.min(t / 2, 1)); gl.uniform3f(U.uEye, ...cam.e);
     gl.uniform1f(U.uTime, t); gl.uniform1f(U.uRise, rise); gl.uniform1f(U.uTall, tall * (1 - out * .55));
