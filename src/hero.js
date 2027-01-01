@@ -29,24 +29,23 @@
 
   const VS = `#version 300 es
   precision highp float; precision highp int;
-  uniform highp sampler2D uMask; uniform ivec2 uSize; uniform mat4 uCam; uniform vec3 uPtr, uEye; uniform float uTime, uRise, uTall;
+  uniform highp sampler2D uMask; uniform ivec2 uSize; uniform mat4 uCam; in float aCell; uniform vec3 uPtr, uEye; uniform float uTime, uRise, uTall;
   out vec3 vPos; out vec2 vUv; flat out vec3 vN; flat out float vKind, vTop, vRnd;
-  float hash(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }
   void main() {
-    ivec2 g = ivec2(gl_InstanceID % uSize.x, gl_InstanceID / uSize.x);
-    float kind = floor(texelFetch(uMask, g, 0).r * 255. + .5), r = hash(vec2(g));
+    ivec2 g = ivec2(int(aCell) % uSize.x, int(aCell) / uSize.x);
+    float kind = floor(texelFetch(uMask, g, 0).r * 255. + .5), r = fract(aCell); // phần nguyên là số thứ tự ô, phần lẻ là số ngẫu nhiên của ô
     vec2 c = vec2(g) - vec2(uSize) * .5 + .5;
     // Chữ trồi lên lần lượt từ trái sang phải
     float k = clamp((uRise - (c.x / float(uSize.x) + .5) * .9 - r * .35) / .55, 0., 1.);
     float up = 1. - pow(1. - k, 3.) * cos(k * 5.);
     float h = .9 * sin(c.x * .09 + uTime * .7) * sin(c.y * .11 - uTime * .5) * (kind > 0. ? .3 : 1.);
-    h += step(.965, r) * (.6 + .6 * sin(uTime * .9 + r * 900.)) * (kind > 0. ? .25 : 1.);
+    h += step(.97, r) * (.6 + .6 * sin(uTime * .9 + r * 900.)) * (kind > 0. ? .25 : 1.);
     float d = distance(c, uPtr.xy);
     h += uPtr.z * (kind > 0. ? 1.1 : 2.6) * exp(-d * d / 46.);
     h += kind > 0. ? up * uTall : 0.;
     int f = gl_VertexID / 6, v = gl_VertexID % 6;
     vec2 q = vec2(v == 1 || v == 2 || v == 4 ? 1. : 0., v == 2 || v == 4 || v == 5 ? 1. : 0.);
-    const float a = .47; vec3 p; 
+    const float a = .5; vec3 p;
     if (f == 0) { p = vec3(mix(-a, a, q.x), 0., mix(a, -a, q.y)); vN = vec3(0., 1., 0.); }
     else if (f == 1) { p = vec3(mix(-a, a, q.x), (q.y - 1.) * (h + 3.), a); vN = vec3(0., 0., 1.); }
     else { float s = uEye.x > c.x ? 1. : -1.; // chỉ dựng mặt bên đang quay về phía máy quay
@@ -57,31 +56,24 @@
   }`;
   const FS = `#version 300 es
   precision highp float; precision highp int;
-  uniform highp sampler2D uMask; uniform ivec2 uSize; uniform vec3 uPtr; uniform vec2 uFade; uniform float uRise, uTall;
+  uniform highp sampler2D uShade; uniform ivec2 uSize; uniform vec3 uPtr; uniform vec2 uFade; uniform float uRise;
   in vec3 vPos; in vec2 vUv; flat in vec3 vN; flat in float vKind, vTop, vRnd;
   out vec4 o;
   void main() {
     vec3 col = vec3(.03, .0335, .036) * (.7 + .7 * vRnd);
     if (vKind > 1.5) col = vec3(.8, .81, .79); else if (vKind > .5) col = vec3(.93, .5, .014);
-    vec3 L = normalize(vec3(-.62, .74, -.34));
-    float top = step(.5, vN.y), sun = max(dot(vN, L), 0.);
-    // Bóng chữ đổ xuống sàn: dò ngược về phía nguồn sáng
-    float lit = 1.;
-    for (int i = 1; i <= 14; i++) {
-      vec3 p = vPos + vN * .06 + L * float(i) * .62;
-      ivec2 g = ivec2(floor(p.xz + vec2(uSize) * .5));
-      if (g.x < 0 || g.y < 0 || g.x >= uSize.x || g.y >= uSize.y) continue;
-      if (texelFetch(uMask, g, 0).r > 0. && p.y < uTall * min(uRise, 1.) - .2 && p.y > vTop - 2.) { lit = .0; break; }
-    }
-    if (vKind > .5 && top > .5) lit = 1.;
+    const vec3 L = vec3(-.606, .723, -.332);
+    float top = step(.5, vN.y), floorTop = top * step(vKind, .5);
+    float lit = mix(1., 1. - texture(uShade, vPos.xz / vec2(uSize) + .5).r, floorTop * min(uRise, 1.));
     vec3 P = vec3(uPtr.x, 9., uPtr.y) - vPos; float pd = length(P);
     float lamp = uPtr.z * max(dot(vN, P / pd), 0.) * 260. / (60. + pd * pd);
-    float shade = .1 + 1.2 * sun * lit;
+    float shade = .1 + 1.2 * max(dot(vN, L), 0.) * lit;
     vec3 c = col * (shade * vec3(1., .985, .95) + lamp * vec3(1., .86, .62) * (vKind > .5 ? .16 : 2.6));
     c *= mix(clamp(.42 + (vPos.y + .6) / 7., .3, 1.), 1., top);
-    // Viền ô: sáng nhẹ ở mép trên để khối nhìn sắc
-    vec2 e = min(vUv, 1. - vUv); float edge = 1. - smoothstep(0., .07, min(e.x, e.y));
-    c *= 1. + edge * top * .35;
+    // Khe giữa các ô, tự mờ đi khi ô quá nhỏ để không bị nhiễu hạt
+    vec2 q = top > .5 ? vUv : vec2(vUv.x, .5), w = fwidth(q), e = min(q, 1. - q);
+    vec2 line = (1. - smoothstep(vec2(.02), vec2(.05) + w, e)) * clamp(.3 - w, 0., .2) * 5.;
+    c *= 1. - .72 * max(line.x, line.y);
     vec2 m = vPos.xz / uFade; c *= 1. - smoothstep(.35, 1., length(m));
     o = vec4(pow(c, vec3(1. / 2.2)), 1.);
   }`;
@@ -89,12 +81,24 @@
   const prog = gl.createProgram();
   gl.attachShader(prog, make(gl.VERTEX_SHADER, VS));
   gl.attachShader(prog, make(gl.FRAGMENT_SHADER, FS));
+  gl.bindAttribLocation(prog, 0, 'aCell');
   gl.linkProgram(prog);
   if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { console.warn(gl.getProgramInfoLog(prog)); return; }
   gl.useProgram(prog);
-  const U = Object.fromEntries(['uMask', 'uSize', 'uCam', 'uPtr', 'uTime', 'uRise', 'uTall', 'uEye', 'uFade'].map((n) => [n, gl.getUniformLocation(prog, n)]));
-  gl.bindVertexArray(gl.createVertexArray());
+  const U = Object.fromEntries(['uMask', 'uShade', 'uSize', 'uCam', 'uPtr', 'uTime', 'uRise', 'uTall', 'uEye', 'uFade'].map((n) => [n, gl.getUniformLocation(prog, n)]));
   gl.enable(gl.DEPTH_TEST);
+  gl.uniform1i(U.uMask, 0); gl.uniform1i(U.uShade, 1);
+  // Hai nhóm ô: sàn chỉ cần mặt trên, chữ và ô nhô cao cần thêm mặt bên
+  const group = () => { const vao = gl.createVertexArray(), buf = gl.createBuffer(); gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 1, gl.FLOAT, false, 0, 0); gl.vertexAttribDivisor(0, 1); return { vao, buf, n: 0 }; };
+  const flats = group(), talls = group();
+  const fill = (g, list) => { gl.bindBuffer(gl.ARRAY_BUFFER, g.buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(list), gl.STATIC_DRAW); g.n = list.length; };
+  const fract = (v) => v - Math.floor(v), hash = (x, y) => fract(Math.sin(x * 41.3 + y * 289.1) * 43758.5453);
+  const texture = (unit, w, h, data, filter) => {
+    gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, w, h, 0, gl.RED, gl.UNSIGNED_BYTE, data);
+    for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, filter);
+    for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE);
+  };
 
   // ---------- Xếp chữ lên sàn ----------
   let W, D, word, tall;
@@ -119,11 +123,24 @@
       }
       y += rows[n] + 4;
     });
-    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
-    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, W, D, 0, gl.RED, gl.UNSIGNED_BYTE, map);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    texture(0, W, D, map, gl.NEAREST);
+    // Bóng chữ đổ xuống sàn, tính sẵn một lần: dò ngược về phía nguồn sáng xem có chữ nào che không
+    const Q = 4, shade = new Uint8Array(W * Q * D * Q), lx = -.606 / .723, lz = -.332 / .723;
+    for (let b = 0; b < D * Q; b++) for (let a = 0; a < W * Q; a++) {
+      for (let up = .2; up < tall; up += .45) {
+        const x = Math.floor((a + .5) / Q + lx * up), z = Math.floor((b + .5) / Q + lz * up);
+        if (x >= 0 && z >= 0 && x < W && z < D && map[z * W + x]) { shade[b * W * Q + a] = 255; break; }
+      }
+    }
+    texture(1, W * Q, D * Q, shade, gl.LINEAR);
+    const a = [], b = [];
+    for (let n = 0; n < W * D; n++) {
+      const x = n % W, z = Math.floor(n / W);
+      if (Math.hypot((x - W / 2) / W, (z - D / 2) / D) > .53) continue; // ngoài vùng tối hẳn thì khỏi vẽ
+      const r = hash(x, z) * .99;
+      (map[n] || r > .96 ? b : a).push(n + r);
+    }
+    fill(flats, a); fill(talls, b);
     gl.uniform2i(U.uSize, W, D);
     gl.uniform2f(U.uFade, W * .52, D * .52);
   }
@@ -146,7 +163,7 @@
   }
   let portrait = null, base, quality = 1, slow = 0, prev = 0;
   function resize() {
-    const w = box.clientWidth, h = box.clientHeight, dpr = Math.min(devicePixelRatio || 1, w < 800 ? 2 : 1.5);
+    const w = box.clientWidth, h = box.clientHeight, dpr = Math.min(devicePixelRatio || 1, 1.5);
     canvas.width = Math.round(w * dpr * quality); canvas.height = Math.round(h * dpr * quality);
     gl.viewport(0, 0, canvas.width, canvas.height);
     aspect = w / h;
@@ -172,7 +189,7 @@
     raf = 0;
     if (!t0) t0 = now;
     // Máy yếu: khung hình chậm liên tục thì giảm độ nét của cảnh
-    if (prev && now - prev < 250) { slow = now - prev > 26 ? slow + 1 : Math.max(0, slow - 1); if (slow > 24 && quality > .5) { quality *= .75; slow = 0; resize(); } }
+    if (prev && now - prev < 250) { slow = now - prev > 26 ? slow + 1 : Math.max(0, slow - 1); if (slow > 24 && quality > .6) { quality *= .8; slow = 0; resize(); } }
     prev = now;
     const t = calm ? 3 : (now - t0) / 1000;
     if (now - ptr.last > 3500) { ptr.tx = Math.sin(t * .45 - 1) * word.w * .5; ptr.ty = Math.sin(t * .31) * word.h * .5; ptr.sx *= .98; ptr.sy *= .98; }
@@ -183,7 +200,8 @@
     gl.uniform3f(U.uPtr, ptr.x, ptr.y, Math.min(t / 2, 1)); gl.uniform3f(U.uEye, ...cam.e);
     gl.uniform1f(U.uTime, t); gl.uniform1f(U.uRise, rise); gl.uniform1f(U.uTall, tall * (1 - out * .55));
     gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    gl.drawArraysInstanced(gl.TRIANGLES, 0, 18, W * D);
+    gl.bindVertexArray(flats.vao); gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, flats.n);
+    gl.bindVertexArray(talls.vao); gl.drawArraysInstanced(gl.TRIANGLES, 0, 18, talls.n);
     box.classList.add('gl');
     if (!calm) next();
   }
