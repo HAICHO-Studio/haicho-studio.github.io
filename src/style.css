@@ -104,7 +104,7 @@ a { color: inherit; text-decoration-color: var(--yellow); text-decoration-thickn
 /* Ô xám giữ chỗ cho ảnh bìa */
 .ph { display: grid; place-items: center; color: #e9eceb; background:
   conic-gradient(from 90deg at 75% 66.667%, #7b7e7f 90deg, transparent 0) 0 0 / calc(8 * var(--b)) calc(6 * var(--b)),
-  conic-gradient(from 90deg at 80% 75%, #5b5e5f 90deg, transparent 0) calc(3 * var(--b)) calc(2 * var(--b)) / calc(10 * var(--b)) calc(8 * var(--b)),
+  conic-gradient(from 90deg at 75% 66.667%, #5b5e5f 90deg, transparent 0) calc(3 * var(--b)) calc(3 * var(--b)) / calc(8 * var(--b)) calc(6 * var(--b)),
   #6b6e6f; }
 .ph span { font-size: .85rem; line-height: 1.45; text-align: center; }
 .cells { position: absolute; inset: -2px; display: grid; grid-template-columns: repeat(12, 1fr); }
@@ -164,6 +164,7 @@ a { color: inherit; text-decoration-color: var(--yellow); text-decoration-thickn
 .js h2.rise.in { clip-path: inset(-15% -10% -15% 0); }
 
 @media (max-width: 62rem) {
+  .bits { display: none; }
   .now { grid-template-columns: minmax(0, 1fr); padding-right: 0; gap: 2.5rem; }
   .now-text { padding-right: var(--gap); }
   .now .plate { min-height: 0; aspect-ratio: 1; }
@@ -192,7 +193,6 @@ a { color: inherit; text-decoration-color: var(--yellow); text-decoration-thickn
   .card:nth-child(even) { margin-top: 0; }
   .strip { margin-right: 0; }
   .ghost { font-size: 74vw; }
-  .bits { display: none; }
   .band h2 { font-size: 21vw; }
 }
 @media (prefers-reduced-motion: reduce) {

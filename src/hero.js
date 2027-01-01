@@ -23,9 +23,15 @@
   };
   const box = document.querySelector('.hero');
   const canvas = box?.querySelector('canvas');
-  const gl = canvas?.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'high-performance' });
+  if (!canvas) return;
+  // Trình duyệt không dùng được card đồ hoạ thì phải vẽ bằng CPU: bỏ khử răng cưa và giảm số điểm ảnh ngay từ đầu
+  const probe = document.createElement('canvas').getContext('webgl2');
+  const name = probe ? String(probe.getParameter(probe.getExtension('WEBGL_debug_renderer_info')?.UNMASKED_RENDERER_WEBGL || probe.RENDERER)) : '';
+  probe?.getExtension('WEBGL_lose_context')?.loseContext();
+  const cpu = /basic render|swiftshader|llvmpipe|software/i.test(name);
+  const gl = canvas.getContext('webgl2', { antialias: !cpu, alpha: false, powerPreference: 'high-performance' });
   if (!gl) return;
-  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const VS = `#version 300 es
   precision highp float; precision highp int;
@@ -161,10 +167,10 @@
     const n = 5, far = 900, a = 1 / (TAN * aspect), b = 1 / TAN, A = (far + n) / (far - n), B = -2 * far * n / (far - n);
     return new Float32Array([r[0] * a, u[0] * b, f[0] * A, f[0], r[1] * a, u[1] * b, f[1] * A, f[1], r[2] * a, u[2] * b, f[2] * A, f[2], -dot(r, e) * a, -dot(u, e) * b, -dot(f, e) * A + B, -dot(f, e)]);
   }
-  let portrait = null, base, quality = 1, slow = 0, prev = 0;
+  let portrait = null, base, budget = cpu ? 3.4e5 : 3.2e6, slow = 0, prev = 0; // budget: số điểm ảnh tối đa mỗi khung
   function resize() {
-    const w = box.clientWidth, h = box.clientHeight, dpr = Math.min(devicePixelRatio || 1, 1.5);
-    canvas.width = Math.round(w * dpr * quality); canvas.height = Math.round(h * dpr * quality);
+    const w = box.clientWidth, h = box.clientHeight, dpr = Math.min(devicePixelRatio || 1, 1.5, Math.sqrt((calm ? 3.2e6 : budget) / (w * h)));
+    canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
     gl.viewport(0, 0, canvas.width, canvas.height);
     aspect = w / h;
     if (portrait !== aspect < .95) layout(portrait = aspect < .95);
@@ -188,8 +194,11 @@
   function draw(now) {
     raf = 0;
     if (!t0) t0 = now;
-    // Máy yếu: khung hình chậm liên tục thì giảm độ nét của cảnh
-    if (prev && now - prev < 250) { slow = now - prev > 26 ? slow + 1 : Math.max(0, slow - 1); if (slow > 24 && quality > .6) { quality *= .8; slow = 0; resize(); } }
+    // Khung hình chậm liên tục thì giảm độ nét; đã giảm hết mức mà vẫn chậm thì dừng ở một khung tĩnh nét
+    if (!calm && prev && now - prev < 400) {
+      slow = now - prev > 30 ? slow + (now - prev) / 30 : Math.max(0, slow - 1);
+      if (slow > 30) { slow = 0; if (budget > 2e5) budget *= .6; else calm = true; resize(); }
+    }
     prev = now;
     const t = calm ? 3 : (now - t0) / 1000;
     if (now - ptr.last > 3500) { ptr.tx = Math.sin(t * .45 - 1) * word.w * .5; ptr.ty = Math.sin(t * .31) * word.h * .5; ptr.sx *= .98; ptr.sy *= .98; }
