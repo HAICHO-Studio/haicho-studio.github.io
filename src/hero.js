@@ -200,7 +200,7 @@
     frames++;
     if (!calm && now - mark > 1200) {
       const fps = frames * 1000 / (now - mark);
-      if (mark && now - mark < 2600 && fps < 26) { if (budget > 1.6e5) budget *= .6; else calm = true; resize(); }
+      if (mark && now - mark < 2600 && fps < 26) { if (budget > 3.5e5) budget *= .5; else calm = true; resize(); }
       mark = now; frames = 0;
     }
     const t = calm ? 3 : (now - t0) / 1000;
